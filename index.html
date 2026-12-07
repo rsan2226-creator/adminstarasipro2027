@@ -563,19 +563,14 @@
                             <label class="block text-xs font-bold text-slate-700 mb-1">NIS / NISN atau Nama Lengkap <span class="text-rose-500">*</span></label>
                             <div class="relative">
                                 <i class="fa-solid fa-id-card absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                                <input id="student-login-id" type="text" required placeholder="Contoh: 2026025 atau Ahmad Fauzan"
+                                <input id="student-login-id" type="text" required placeholder="Masukkan NIS / NISN atau Nama Lengkap"
                                     class="w-full rounded-xl border border-slate-300 pl-9 pr-3 py-2.5 text-xs focus:outline-none focus:border-sky-600 focus:ring-2 focus:ring-sky-100">
                             </div>
                         </div>
                     </div>
-                    <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 text-[11px] text-sky-900 flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <i class="fa-solid fa-circle-info text-sky-600 mr-1"></i>
-                            Coba demo siswa: <strong>Kelas V</strong> • NIS <code>2026025</code> (Ahmad Fauzan)
-                        </div>
-                        <button type="button" onclick="fillDemoStudentLogin()" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-[10px] transition">
-                            Isi Contoh
-                        </button>
+                    <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 text-[11px] text-sky-900 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-info text-sky-600 shrink-0"></i>
+                        <span>Gunakan <strong>NIS / NISN</strong> atau <strong>Nama Lengkap</strong> yang telah didaftarkan oleh Guru atau Admin Sekolah.</span>
                     </div>
                     <button id="btn-student-submit" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-600 to-blue-700 hover:from-sky-700 hover:to-blue-800 text-white text-xs font-bold shadow-md transition flex items-center justify-center gap-2">
                         <i class="fa-solid fa-graduation-cap"></i> Masuk ke Portal Siswa
@@ -988,7 +983,7 @@
                     </div>
                     <div>
                         <h3 class="text-base font-bold text-edu-900">Pengaturan Cloud Supabase</h3>
-                        <p class="text-[11px] text-slate-500">Proyek: <strong>administrasisekolahpro</strong> • Tabel: <code class="bg-slate-100 px-1 rounded">admin_guru_data</code></p>
+                        <p class="text-[11px] text-slate-500">Proyek: <strong>administrasisekolahpro</strong> (<code class="bg-slate-100 px-1 rounded">rzltbbmhmlbhxfkxsunf</code>) • Tabel: <code class="bg-slate-100 px-1 rounded">admin_guru_data</code></p>
                     </div>
                 </div>
                 <button onclick="closeCloudModal()" class="text-slate-400 hover:text-slate-700 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
@@ -1003,13 +998,13 @@
             <div class="space-y-3 mb-4">
                 <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL</label>
-                    <input id="sb-url-input" type="text" placeholder="https://xxxx.supabase.co"
+                    <input id="sb-url-input" type="text" placeholder="https://rzltbbmhmlbhxfkxsunf.supabase.co"
                         class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono focus:outline-none focus:border-blue-500">
                     <p class="text-[10px] text-slate-500 mt-0.5">Akhiran <code>/rest/v1/</code> akan dibersihkan otomatis saat disimpan.</p>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Anon / Public Key</label>
-                    <textarea id="sb-key-input" rows="2" placeholder="eyJhbGciOiJIUzI1NiIs..."
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Publishable / Anon Key</label>
+                    <textarea id="sb-key-input" rows="2" placeholder="sb_publishable_... atau eyJhbGciOiJIUzI1NiIs..."
                         class="w-full rounded-lg border border-slate-300 px-3 py-2 text-[11px] font-mono focus:outline-none focus:border-blue-500"></textarea>
                 </div>
                 <div>
@@ -1026,10 +1021,10 @@
                     <i class="fa-solid fa-plug text-blue-600"></i> Tes Koneksi
                 </button>
                 <button onclick="pushToSupabase(true)" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white transition">
-                    <i class="fa-solid fa-cloud-arrow-up"></i> Upload (Push)
+                    <i class="fa-solid fa-cloud-arrow-up"></i> Kirim Data
                 </button>
                 <button onclick="pullFromSupabase(true)" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">
-                    <i class="fa-solid fa-cloud-arrow-down"></i> Unduh (Pull)
+                    <i class="fa-solid fa-cloud-arrow-down"></i> Tarik Data
                 </button>
                 <button onclick="saveCloudModalConfig()" class="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">
                     <i class="fa-solid fa-floppy-disk"></i> Simpan Konfig
@@ -1199,10 +1194,12 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
 
         let activeCharts = {};
 
+        const LEGACY_SB_HOST = 'hczngxryqgzrghfbbyrk.supabase.co';
         const DEFAULT_SB_CONFIG = {
             projectName: 'administrasisekolahpro',
-            url: 'https://hczngxryqgzrghfbbyrk.supabase.co',
-            anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhjem5neHJ5cWd6cmdoZmJieXJrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4NjU0OTEsImV4cCI6MjExMTQ0MTQ5MX0.mfnaoEOBwzzZzvSf7WH6MMQ_IaQwIYCTgLSvtuYALds',
+            projectId: 'rzltbbmhmlbhxfkxsunf',
+            url: 'https://rzltbbmhmlbhxfkxsunf.supabase.co',
+            anonKey: 'sb_publishable_boZOAEdMiJhEt19d-VFkLA_TmeSjzZC',
             docId: 'admin_guru_sd_utama'
         };
 
@@ -1268,7 +1265,7 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                     { id: 'jadwal', label: 'Jadwal Mengajar (I–VI)', icon: 'fa-calendar-week' },
                     { id: 'absensi', label: 'Daftar Hadir & Rekap Absen', icon: 'fa-clipboard-user' },
                     { id: 'nilai_formatif', label: 'Formatif & Sumatif LM (SLM)', icon: 'fa-file-pen' },
-                    { id: 'nilai_p5', label: 'Penilaian Sikap / P5', icon: 'fa-star' },
+                    { id: 'kokurikuler', label: 'Kokurikuler', icon: 'fa-compass-drafting' },
                     { id: 'koreksi_sts_sas', label: 'Koreksi Otomatis STS & SAS', icon: 'fa-check-double' },
                     { id: 'raport_km', label: 'Rekap Nilai & Raport SD (KM)', icon: 'fa-award' },
                     { id: 'remidi_pengayaan', label: 'Analisis, Remidial & Pengayaan', icon: 'fa-magnifying-glass-chart' },
@@ -1304,15 +1301,6 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
          * 2. DEFAULT REALISTIC SD DATA (KELAS I s.d. VI - MAPEL PJOK)
          * ------------------------------------------------------------------- */
         function createDefaultState() {
-            const sampleNames = {
-                'Kelas I': [['Adnan Malik', 'L'], ['Alya Zahra', 'P'], ['Bima Sakti', 'L'], ['Citra Kirana', 'P'], ['Daffa Arkan', 'L'], ['Elsa Safitri', 'P']],
-                'Kelas II': [['Farel Alfarizi', 'L'], ['Gendis Ayu', 'P'], ['Hafiz Ramadhan', 'L'], ['Inaya Putri', 'P'], ['Jevan Pratama', 'L'], ['Keisha Nabila', 'P']],
-                'Kelas III': [['Luthfi Hakim', 'L'], ['Maira Azzahra', 'P'], ['Naufal Dzaki', 'L'], ['Olivia Sari', 'P'], ['Prabu Wijaya', 'L'], ['Qirana Dewi', 'P']],
-                'Kelas IV': [['Rafa Kurniawan', 'L'], ['Salsabila Putri', 'P'], ['Tegar Maulana', 'L'], ['Ulya Rahmawati', 'P'], ['Vino Bastian', 'L'], ['Winda Lestari', 'P']],
-                'Kelas V': [['Ahmad Fauzan', 'L'], ['Aisyah Ramadhani', 'P'], ['Bagas Saputra', 'L'], ['Clarissa Wijaya', 'P'], ['Dimas Nugroho', 'L'], ['Eka Nurul Hidayah', 'P'], ['Fajar Hidayat', 'L'], ['Gita Maharani', 'P']],
-                'Kelas VI': [['Hendra Gunawan', 'L'], ['Intan Permata', 'P'], ['Joko Susilo', 'L'], ['Kartika Sari', 'P'], ['M. Rizky Pratama', 'L'], ['Nadia Kusuma', 'P']]
-            };
-
             const students = [];
             const absensi = {};
             const grades = {};
@@ -1323,58 +1311,9 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
             const defaultKunciSTS = 'ABCDABCDABCDABCDABCD'; // 20 PG
             const defaultKunciSAS = 'BDCABDCABDCABDCABDCA'; // 20 PG
 
-            const sampleAnsGood = 'ABCDABCDABCDABCCABCD';
-            const sampleAnsMid  = 'ABCDABCCABBDABCCABCD';
-            const sampleAnsLow  = 'ABDDABCCABBDABCCABDD';
-            const sampleSasGood = 'BDCABDCABDCABDCABDCB';
-            const sampleSasMid  = 'BDCABDCABDDABCCABDCB';
-            const sampleSasLow  = 'BDDABCCABDDABCCABDCB';
-
-            let nisCounter = 2026001;
-            KELAS_LIST.forEach((kls, kIdx) => {
+            KELAS_LIST.forEach((kls) => {
                 koreksiSTS[kls] = { kunci: defaultKunciSTS, bobotPG: 70, bobotUraian: 30, data: {} };
                 koreksiSAS[kls] = { kunci: defaultKunciSAS, bobotPG: 70, bobotUraian: 30, data: {} };
-
-                (sampleNames[kls] || []).forEach((pair, idx) => {
-                    const id = `s_${kIdx+1}_${idx+1}`;
-                    students.push({
-                        id, kelas: kls, absen: idx + 1,
-                        nis: String(nisCounter++), nama: pair[0], jk: pair[1]
-                    });
-
-                    // Attendance (10 meetings)
-                    const att = Array(10).fill('H');
-                    if (idx === 2) { att[1] = 'S'; att[6] = 'I'; }
-                    if (idx === 4) { att[2] = 'A'; att[7] = 'S'; }
-                    absensi[id] = att;
-
-                    // Formatif & SLM grades
-                    const base = idx === 4 ? 64 : (idx === 2 ? 72 : (80 + ((idx * 3) % 15)));
-                    grades[id] = {
-                        tp1: Math.min(98, base + 2),
-                        tp2: Math.min(98, base),
-                        tp3: Math.min(98, base - 2),
-                        tp4: Math.min(98, base + 4),
-                        praktik: Math.min(98, base + 3)
-                    };
-
-                    // P5 Observasi (BB, MB, BSH, SB)
-                    p5[id] = {
-                        beriman: idx === 4 ? 'MB' : 'BSH',
-                        mandiri: idx === 4 ? 'MB' : (idx % 2 === 0 ? 'SB' : 'BSH'),
-                        gotongRoyong: 'SB',
-                        bernalar: idx === 2 ? 'MB' : 'BSH',
-                        kreatif: 'BSH',
-                        kebinekaan: 'SB',
-                        catatan: idx === 4 ? 'Perlu motivasi lebih dalam kemandirian saat praktik lapangan.' : 'Aktif, sportif, dan menunjukkan kerja sama tim yang sangat baik.'
-                    };
-
-                    // STS & SAS Answers
-                    const stsJwb = idx === 4 ? sampleAnsLow : (idx === 2 ? sampleAnsMid : sampleAnsGood);
-                    const sasJwb = idx === 4 ? sampleSasLow : (idx === 2 ? sampleSasMid : sampleSasGood);
-                    koreksiSTS[kls].data[id] = { pg: stsJwb, uraian: idx === 4 ? 62 : (idx === 2 ? 74 : 86) };
-                    koreksiSAS[kls].data[id] = { pg: sasJwb, uraian: idx === 4 ? 65 : (idx === 2 ? 76 : 88) };
-                });
             });
 
             return {
@@ -1393,8 +1332,8 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                     website: 'www.sdn01harapanbangsa.sch.id',
                     kepsekNama: 'Hj. Siti Aminah, S.Pd., M.Pd.',
                     kepsekNip: '19700314 199304 2 002',
-                    guruNama: 'Rizky Pratama, S.Pd., Gr.',
-                    guruNip: '19910821 201903 1 007',
+                    guruNama: '',
+                    guruNip: '',
                     mapel: 'PJOK',
                     mapelLainnya: '',
                     alokasiJp: 4,
@@ -1410,6 +1349,14 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                 absensi,
                 grades,
                 p5,
+                kokurikuler: {
+                    bentuk: 'Lintas Disiplin Ilmu',
+                    tema: '7 Kebiasaan Anak Indonesia Hebat & Projek Kontekstual',
+                    alokasi: '2 JP / Minggu',
+                    dimensiAktif: ['keimanan', 'kewargaan', 'penalaran', 'kreativitas', 'kolaborasi', 'kemandirian', 'kesehatan', 'komunikasi'],
+                    penilaian: {},
+                    jurnal: []
+                },
                 koreksiSTS,
                 koreksiSAS,
                 bobot: { formatif: 30, slm: 25, sts: 20, sas: 25 },
@@ -1429,14 +1376,14 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                 modulAjar: {
                     judul: 'Modifikasi Permainan Bola Voli Mini (Passing Bawah & Atas)',
                     alokasi: '2 Pertemuan (4 x 35 Menit)',
-                    p5Dimensi: 'Gotong Royong, Mandiri, dan Bernalar Kritis',
+                    p5Dimensi: 'Kolaborasi, Kemandirian, Kesehatan, dan Penalaran Kritis',
                     tujuan: 'Peserta didik mampu mempraktikkan variasi gerak dasar passing bawah dan passing atas dalam permainan bola voli mini secara sportif dan bekerja sama dalam tim.',
                     pemahamanBermakna: 'Penguasaan gerak dasar passing yang tepat membantu menjaga kerja sama tim serta melatih koordinasi mata, tangan, dan kebugaran tubuh.',
                     pemantik: '1. Pernahkah kalian melihat pertandingan bola voli? Gerakan apa yang paling sering dilakukan untuk menerima servis?\n2. Mengapa kerja sama tim sangat penting dalam permainan bola voli?',
                     pendahuluan: '1. Guru membuka pembelajaran di lapangan dengan salam, doa, cek kehadiran, dan memastikan kondisi kesehatan siswa.\n2. Melakukan pemanasan dinamis melalui permainan "Oper Bola Berantai" (10 menit).\n3. Menyampaikan tujuan pembelajaran dan kesepakatan keselamatan lapangan.',
                     inti: '1. Demonstrasi: Guru memperagakan sikap kuda-kuda, posisi lengan, dan perkenaan bola saat passing bawah.\n2. Latihan Berpasangan: Siswa berlatih melambungkan dan memantulkan bola spons/voli mini secara berpasangan.\n3. Permainan Modifikasi: Siswa dibagi menjadi 4 kelompok bermain voli mini 4 vs 4 dengan aturan bola boleh memantul satu kali.\n4. Guru melakukan observasi keterampilan gerak dan memberikan umpan balik langsung.',
                     penutup: '1. Pendinginan (stretching statis) dipimpin salah satu siswa.\n2. Refleksi bersama: kesulitan yang dialami dan cara memperbaikinya.\n3. Apresiasi, doa penutup, dan merapikan peralatan olahraga.',
-                    asesmen: '1. Asesmen Formatif (Observasi Praktik): Rubrik sikap awal, perkenaan bola, dan gerak lanjutan.\n2. Asesmen Sikap (P5): Lembar observasi sportivitas dan gotong royong.\n3. Asesmen Sumatif: Tes unjuk kerja passing 10 kali berturut-turut dan kuis konsep.',
+                    asesmen: '1. Asesmen Formatif (Observasi Praktik): Rubrik sikap awal, perkenaan bola, dan gerak lanjutan.\n2. Asesmen Kokurikuler: Lembar observasi 8 Dimensi Profil Lulusan (kolaborasi, kemandirian, kesehatan).\n3. Asesmen Sumatif: Tes unjuk kerja passing 10 kali berturut-turut dan kuis konsep.',
                     refleksi: 'Guru mencatat siswa yang masih kesulitan mengontrol arah pantulan bola untuk diberikan latihan pendampingan menggunakan bola lebih ringan pada pertemuan berikutnya.'
                 },
                 profesi: {
@@ -1449,7 +1396,7 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                     { id: 'k1', bulan: 'Juli 2026', totalMinggu: 4, tidakEfektif: 2, kegiatan: 'Libur Kenaikan Kelas & MPLS SD' },
                     { id: 'k2', bulan: 'Agustus 2026', totalMinggu: 5, tidakEfektif: 1, kegiatan: 'Lomba & Peringatan HUT RI ke-81' },
                     { id: 'k3', bulan: 'September 2026', totalMinggu: 4, tidakEfektif: 1, kegiatan: 'Sumatif Tengah Semester (STS) Ganjil' },
-                    { id: 'k4', bulan: 'Oktober 2026', totalMinggu: 4, tidakEfektif: 0, kegiatan: 'Pembelajaran Efektif & Proyek P5' },
+                    { id: 'k4', bulan: 'Oktober 2026', totalMinggu: 4, tidakEfektif: 0, kegiatan: 'Pembelajaran Efektif & Kegiatan Kokurikuler' },
                     { id: 'k5', bulan: 'November 2026', totalMinggu: 5, tidakEfektif: 1, kegiatan: 'Hari Guru Nasional & Persiapan SAS' },
                     { id: 'k6', bulan: 'Desember 2026', totalMinggu: 4, tidakEfektif: 3, kegiatan: 'SAS Ganjil, Remidial, Raport & Libur Semester' }
                 ],
@@ -1663,11 +1610,7 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                     allowLocalMode: true,
                     pengumumanAktif: true,
                     pengumuman: 'Selamat datang di Aplikasi Administrasi Guru & Portal Belajar SD. Pastikan data selalu disinkronkan ke Cloud.',
-                    teachers: [
-                        { id: 'g_1', nama: 'Rizky Pratama, S.Pd., Gr.', nip: '19910821 201903 1 007', mapel: 'PJOK', email: 'rizky.pjok@sekolah.sch.id', status: 'Aktif' },
-                        { id: 'g_2', nama: 'Siti Nurhaliza, S.Pd.I.', nip: '19880512 201502 2 003', mapel: 'PAI & Budi Pekerti', email: 'siti.pai@sekolah.sch.id', status: 'Aktif' },
-                        { id: 'g_3', nama: 'Dewi Anggraini, S.Pd.', nip: '19931104 202012 2 008', mapel: 'Bahasa Inggris', email: 'dewi.bing@sekolah.sch.id', status: 'Aktif' }
-                    ]
+                    teachers: []
                 }
             };
         }
@@ -1675,16 +1618,49 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
         /* -------------------------------------------------------------------
          * 3. STATE & STORAGE
          * ------------------------------------------------------------------- */
+        const EMPTY_DATA_MIGRATION_KEY = 'adm_guru_sd_empty_guru_siswa_v1';
         let state = createDefaultState();
         let currentModule = 'dashboard';
         let activeSubTab = {};
 
         function loadState() {
+            const defaults = createDefaultState();
             try {
-                const raw = localStorage.getItem(getActiveStorageKey());
-                if (raw) return { ...createDefaultState(), ...JSON.parse(raw) };
+                const storageKey = getActiveStorageKey();
+                const raw = localStorage.getItem(storageKey);
+                if (raw) {
+                    const merged = { ...defaults, ...JSON.parse(raw) };
+                    const migKey = `${EMPTY_DATA_MIGRATION_KEY}_${storageKey}`;
+                    if (localStorage.getItem(migKey) !== '1') {
+                        merged.students = [];
+                        merged.absensi = {};
+                        merged.grades = {};
+                        merged.p5 = {};
+                        if (merged.koreksiSTS && typeof merged.koreksiSTS === 'object') {
+                            Object.keys(merged.koreksiSTS).forEach(k => {
+                                if (merged.koreksiSTS[k]) merged.koreksiSTS[k].data = {};
+                            });
+                        }
+                        if (merged.koreksiSAS && typeof merged.koreksiSAS === 'object') {
+                            Object.keys(merged.koreksiSAS).forEach(k => {
+                                if (merged.koreksiSAS[k]) merged.koreksiSAS[k].data = {};
+                            });
+                        }
+                        if (merged.master && typeof merged.master === 'object') {
+                            merged.master.guruNama = '';
+                            merged.master.guruNip = '';
+                        }
+                        if (merged.adminConfig && typeof merged.adminConfig === 'object') {
+                            merged.adminConfig.teachers = [];
+                        }
+                        localStorage.setItem(storageKey, JSON.stringify(merged));
+                        localStorage.setItem(migKey, '1');
+                    }
+                    return merged;
+                }
+                localStorage.setItem(`${EMPTY_DATA_MIGRATION_KEY}_${storageKey}`, '1');
             } catch (e) { console.error(e); }
-            return createDefaultState();
+            return defaults;
         }
 
         function saveState(notify = false) {
@@ -2336,6 +2312,7 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                                                 </td>
                                             </tr>
                                         `).join('')}
+                                        ${!cfg.teachers.length ? `<tr><td colspan="7" class="text-center py-6 text-slate-400">Belum ada data guru. Tambahkan guru melalui formulir di atas.</td></tr>` : ''}
                                     </tbody>
                                 </table>
                             </div>
@@ -2389,7 +2366,7 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                                             </td>
                                         </tr>
                                     `).join('')}
-                                    ${!filtered.length ? `<tr><td colspan="6" class="text-center py-6 text-slate-400">Tidak ada siswa yang cocok dengan pencarian.</td></tr>` : ''}
+                                    ${!filtered.length ? `<tr><td colspan="6" class="text-center py-6 text-slate-400">${state.students.length === 0 ? 'Belum ada data siswa. Silakan tambahkan atau impor data siswa.' : 'Tidak ada siswa yang cocok dengan pencarian.'}</td></tr>` : ''}
                                 </tbody>
                             </table>
                         </div>
@@ -2494,10 +2471,17 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
 
         function fillDemoStudentLogin() {
             populateStudentLoginClasses();
+            const tmpState = loadState();
+            const firstStu = Array.isArray(tmpState.students) && tmpState.students.length ? tmpState.students[0] : null;
             const sel = document.getElementById('student-login-kelas');
             const inp = document.getElementById('student-login-id');
-            if (sel) sel.value = 'Kelas V';
-            if (inp) inp.value = '2026025';
+            if (firstStu) {
+                if (sel) sel.value = firstStu.kelas;
+                if (inp) inp.value = firstStu.nis || firstStu.nama;
+            } else if (inp) {
+                inp.focus();
+                showToast('Belum ada data siswa terdaftar. Tambahkan siswa terlebih dahulu.', 'info');
+            }
         }
 
         async function handleStudentLogin(ev) {
@@ -3162,8 +3146,15 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
          * 3B. SUPABASE HYBRID CLOUD SYNC ENGINE
          * ------------------------------------------------------------------- */
         function normalizeSupabaseUrl(rawUrl) {
-            if (!rawUrl) return '';
-            return rawUrl.trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+            if (!rawUrl || typeof rawUrl !== 'string') return '';
+            const cleaned = rawUrl.trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+            try {
+                const parsed = new URL(cleaned);
+                if (parsed.protocol !== 'https:') return '';
+                return `${parsed.origin}${parsed.pathname}`.replace(/\/+$/, '');
+            } catch (e) {
+                return '';
+            }
         }
 
         function loadCloudConfig() {
@@ -3171,15 +3162,55 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                 const raw = localStorage.getItem(SB_CONFIG_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
+                    const normalizedUrl = normalizeSupabaseUrl(parsed.url || DEFAULT_SB_CONFIG.url);
+                    // Migrasi otomatis bila cache browser masih menyimpan URL proyek Supabase lama
+                    if (!normalizedUrl || normalizedUrl.includes(LEGACY_SB_HOST)) {
+                        const migrated = {
+                            ...DEFAULT_SB_CONFIG,
+                            docId: (parsed.docId || DEFAULT_SB_CONFIG.docId).trim() || 'admin_guru_sd_utama'
+                        };
+                        localStorage.setItem(SB_CONFIG_KEY, JSON.stringify(migrated));
+                        return migrated;
+                    }
                     return {
                         projectName: parsed.projectName || DEFAULT_SB_CONFIG.projectName,
-                        url: normalizeSupabaseUrl(parsed.url || DEFAULT_SB_CONFIG.url),
+                        projectId: parsed.projectId || DEFAULT_SB_CONFIG.projectId,
+                        url: normalizedUrl,
                         anonKey: (parsed.anonKey || DEFAULT_SB_CONFIG.anonKey).trim(),
                         docId: (parsed.docId || DEFAULT_SB_CONFIG.docId).trim() || 'admin_guru_sd_utama'
                     };
                 }
             } catch (e) { console.error('Load SB config error:', e); }
             return { ...DEFAULT_SB_CONFIG };
+        }
+
+        async function loadServerSupabaseConfig() {
+            if (!window.location.protocol.startsWith('http')) return;
+            try {
+                const ctrl = new AbortController();
+                const t = setTimeout(() => ctrl.abort(), 2000);
+                const res = await fetch('/api/supabase-config', { signal: ctrl.signal, cache: 'no-store' });
+                clearTimeout(t);
+                if (!res.ok) return;
+                const cfg = await res.json();
+                const serverUrl = normalizeSupabaseUrl(cfg?.url);
+                const serverKey = typeof cfg?.apiKey === 'string' ? cfg.apiKey.trim() : '';
+                if (!serverUrl || !serverKey) return;
+
+                const savedRaw = localStorage.getItem(SB_CONFIG_KEY);
+                if (!savedRaw || sbConfig.url === DEFAULT_SB_CONFIG.url || sbConfig.url.includes(LEGACY_SB_HOST)) {
+                    sbConfig = {
+                        ...sbConfig,
+                        projectName: cfg.projectName || sbConfig.projectName,
+                        projectId: cfg.projectId || sbConfig.projectId,
+                        url: serverUrl,
+                        anonKey: serverKey,
+                        docId: sbConfig.docId || cfg.docId || 'admin_guru_sd_utama'
+                    };
+                }
+            } catch (e) {
+                /* gunakan DEFAULT_SB_CONFIG / konfigurasi lokal */
+            }
         }
 
         function initSupabaseClient() {
@@ -3321,7 +3352,7 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                 return false;
             }
             const activeId = getActiveDocId();
-            setCloudStatus('saving', 'Mengunggah data ke Supabase...');
+            setCloudStatus('saving', 'Mengirim data ke Supabase...');
             try {
                 const nowIso = new Date().toISOString();
                 const { error } = await sbClient
@@ -3335,13 +3366,13 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                 if (error) {
                     const diag = diagnoseSupabaseError(error);
                     setCloudStatus(diag.type, diag.msg);
-                    if (interactive) showToast(diag.type === 'no_table' ? 'Tabel admin_guru_data belum dibuat!' : 'Gagal upload ke Cloud.', 'error');
+                    if (interactive) showToast(diag.type === 'no_table' ? 'Tabel admin_guru_data belum dibuat!' : 'Gagal mengirim data ke Cloud.', 'error');
                     return false;
                 }
 
                 localStorage.setItem(getActiveTsKey(), nowIso);
                 setCloudStatus('synced', `Data berhasil tersimpan di Supabase (ID: ${activeId}).`, nowIso);
-                if (interactive) showToast('Berhasil diunggah ke Supabase Cloud!', 'success');
+                if (interactive) showToast('Data berhasil dikirim ke Supabase Cloud!', 'success');
                 return true;
             } catch (err) {
                 setCloudStatus('offline', 'Koneksi internet/Supabase terputus. Data aman di penyimpanan lokal.');
@@ -3398,12 +3429,12 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                 if (error) {
                     const diag = diagnoseSupabaseError(error);
                     setCloudStatus(diag.type, diag.msg);
-                    if (forceReplace) showToast(diag.type === 'no_table' ? 'Tabel admin_guru_data belum dibuat!' : 'Gagal mengunduh dari Cloud.', 'error');
+                    if (forceReplace) showToast(diag.type === 'no_table' ? 'Tabel admin_guru_data belum dibuat!' : 'Gagal menarik data dari Cloud.', 'error');
                     return false;
                 }
 
                 if (!data || !data.payload) {
-                    setCloudStatus('synced', `Terhubung ke Supabase. Belum ada data untuk ID "${activeId}" — klik Upload (Push) untuk menyimpan pertama kali.`, new Date().toISOString());
+                    setCloudStatus('synced', `Terhubung ke Supabase. Belum ada data untuk ID "${activeId}" — klik Kirim Data untuk menyimpan pertama kali.`, new Date().toISOString());
                     if (forceReplace) showToast(`Belum ada data di Cloud untuk ID "${activeId}".`, 'info');
                     return true;
                 }
@@ -4100,7 +4131,8 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                 jadwal: renderJadwal,
                 absensi: renderAbsensi,
                 nilai_formatif: renderNilaiFormatif,
-                nilai_p5: renderNilaiP5,
+                kokurikuler: renderKokurikuler,
+                nilai_p5: renderKokurikuler,
                 koreksi_sts_sas: renderKoreksiStsSas,
                 raport_km: renderRaportKm,
                 remidi_pengayaan: renderRemidiPengayaan,
@@ -4150,7 +4182,7 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                 { title: 'Master & Dokumen Awal', color: 'border-l-edu-900', links: [['data_utama','Data Utama SD'],['kelola_rombel','Kelola / Tambah Rombel'],['data_siswa','Siswa Per Rombel'],['import_siswa_excel','Import Excel Siswa'],['cover_isi','Cover & Daftar Isi']] },
                 { title: 'Buku Kerja 1 (Kurikulum Merdeka)', color: 'border-l-blue-600', links: [['cp_tp_atp','CP, TP & ATP'],['kktp','Kalkulator KKTP'],['modul_ajar','Modul Ajar / RPP']] },
                 { title: 'Buku Kerja 2 (Pelaksanaan)', color: 'border-l-indigo-600', links: [['dokumen_profesi','Etik, Ikrar & Tatib'],['kaldik_rpe','KALDIK & RPE'],['prota_prosem','PROTA & PROSEM'],['jurnal','Jurnal Mengajar']] },
-                { title: 'Buku Kerja 3 (Penilaian & Raport)', color: 'border-l-sky-600', links: [['jadwal','Jadwal I–VI'],['absensi','Absensi Otomatis'],['nilai_formatif','Formatif & SLM'],['nilai_p5','Sikap P5'],['koreksi_sts_sas','Koreksi STS & SAS'],['raport_km','Raport SD (KM)'],['remidi_pengayaan','Remidi & Pengayaan'],['dss_buku','DSS & Buku']] },
+                { title: 'Buku Kerja 3 (Penilaian & Raport)', color: 'border-l-sky-600', links: [['jadwal','Jadwal I–VI'],['absensi','Absensi Otomatis'],['nilai_formatif','Formatif & SLM'],['kokurikuler','Kokurikuler'],['koreksi_sts_sas','Koreksi STS & SAS'],['raport_km','Raport SD (KM)'],['remidi_pengayaan','Remidi & Pengayaan'],['dss_buku','DSS & Buku']] },
                 { title: 'Bank Soal, Portal Siswa & BK 4', color: 'border-l-violet-600', links: [['bank_soal','Bank Soal'],['cetak_soal','Kartu & Naskah Soal'],['soal_praktik','Soal & Nilai Praktik'],['abs','Analisis Butir Soal'],['kelola_tugas_materi','Tugas & Materi Siswa'],['kelola_ujian_siswa','Ulangan & STS Siswa'],['edg','Evaluasi Diri Guru'],['hasil_rtl','Hasil EDG & RTL']] }
             ];
 
@@ -5139,7 +5171,7 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                 ['MASTER DATA', 'Identitas SD & Guru Mapel, Data Siswa Kelas I–VI, Cover & Daftar Isi'],
                 ['BUKU KERJA 1', 'CP, TP & ATP (Fase A, B, C), Kalkulator KKTP & Interval, Modul Ajar / RPP SD'],
                 ['BUKU KERJA 2', 'Kode Etik Guru, Ikrar Guru, Tata Tertib, Pembiasaan SD, KALDIK & RPE, PROTA, PROSEM, Jurnal Mengajar Lintas Kelas'],
-                ['BUKU KERJA 3', 'Jadwal Mengajar I–VI, Daftar Hadir & Rekap, Penilaian Formatif & SLM, Sikap P5, Koreksi STS & SAS, Rekap & Raport SD Kurikulum Merdeka, Remidial & Pengayaan, DSS-DSK, Buku Pegangan'],
+                ['BUKU KERJA 3', 'Jadwal Mengajar I–VI, Daftar Hadir & Rekap, Penilaian Formatif & SLM, Kokurikuler (8 Dimensi Profil Lulusan), Koreksi STS & SAS, Rekap & Raport SD Kurikulum Merdeka, Remidial & Pengayaan, DSS-DSK, Buku Pegangan'],
                 ['BANK SOAL & ABS', 'Bank Soal PG/Uraian, Kisi-Kisi, Kartu Soal, Naskah Soal Siap Cetak, Analisis Butir Soal (ABS)'],
                 ['BUKU KERJA 4 (PKB)', 'Evaluasi Diri Guru (EDG), Grafik Hasil EDG, Rencana Tindak Lanjut (RTL) PKB']
             ];
@@ -5297,7 +5329,7 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div><label class="block text-xs font-bold text-slate-700 mb-1">Judul / Topik Materi</label><input class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" value="${esc(ma.judul)}" onchange="state.modulAjar.judul=this.value;saveState(true);"></div>
                                 <div><label class="block text-xs font-bold text-slate-700 mb-1">Alokasi Waktu</label><input class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" value="${esc(ma.alokasi)}" onchange="state.modulAjar.alokasi=this.value;saveState(true);"></div>
-                                <div><label class="block text-xs font-bold text-slate-700 mb-1">Dimensi Profil Pelajar Pancasila</label><input class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" value="${esc(ma.p5Dimensi)}" onchange="state.modulAjar.p5Dimensi=this.value;saveState(true);"></div>
+                                <div><label class="block text-xs font-bold text-slate-700 mb-1">Dimensi Profil Lulusan (Kokurikuler)</label><input class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" value="${esc(ma.p5Dimensi)}" onchange="state.modulAjar.p5Dimensi=this.value;saveState(true);"></div>
                             </div>
                             ${[
                                 ['Tujuan Pembelajaran', 'tujuan', 3],
@@ -5319,7 +5351,7 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                                 <tbody>
                                     <tr><td class="font-bold w-40 bg-slate-50">Satuan Pendidikan</td><td>${esc(m.namaSekolah)}</td><td class="font-bold w-36 bg-slate-50">Kelas / Fase</td><td>${esc(m.kelasAktif)} / ${fase}</td></tr>
                                     <tr><td class="font-bold bg-slate-50">Mata Pelajaran</td><td>${esc(getMapelDisplay())}</td><td class="font-bold bg-slate-50">Alokasi Waktu</td><td>${esc(ma.alokasi)}</td></tr>
-                                    <tr><td class="font-bold bg-slate-50">Topik / Materi</td><td class="font-semibold">${esc(ma.judul)}</td><td class="font-bold bg-slate-50">Profil Pelajar Pancasila</td><td>${esc(ma.p5Dimensi)}</td></tr>
+                                    <tr><td class="font-bold bg-slate-50">Topik / Materi</td><td class="font-semibold">${esc(ma.judul)}</td><td class="font-bold bg-slate-50">Dimensi Profil Lulusan</td><td>${esc(ma.p5Dimensi)}</td></tr>
                                 </tbody>
                             </table>
                             <div><h4 class="font-bold text-edu-900 uppercase">A. Tujuan Pembelajaran</h4><div class="whitespace-pre-line pl-3 mt-1">${esc(ma.tujuan)}</div></div>
@@ -6049,59 +6081,341 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
             `;
         }
 
-        function setP5Field(studentId, field, val) {
-            if (!state.p5[studentId]) state.p5[studentId] = { beriman:'BSH', mandiri:'BSH', gotongRoyong:'BSH', bernalar:'BSH', kreatif:'BSH', kebinekaan:'BSH', catatan:'' };
-            state.p5[studentId][field] = val;
+        const KOKURIKULER_DIMENSI = [
+            { key: 'keimanan', short: 'Keimanan', label: 'Keimanan & Ketakwaan' },
+            { key: 'kewargaan', short: 'Kewargaan', label: 'Kewargaan' },
+            { key: 'penalaran', short: 'Penalaran Kritis', label: 'Penalaran Kritis' },
+            { key: 'kreativitas', short: 'Kreativitas', label: 'Kreativitas' },
+            { key: 'kolaborasi', short: 'Kolaborasi', label: 'Kolaborasi' },
+            { key: 'kemandirian', short: 'Kemandirian', label: 'Kemandirian' },
+            { key: 'kesehatan', short: 'Kesehatan', label: 'Kesehatan' },
+            { key: 'komunikasi', short: 'Komunikasi', label: 'Komunikasi' }
+        ];
+
+        function ensureKokurikulerState() {
+            if (!state.kokurikuler || typeof state.kokurikuler !== 'object') {
+                state.kokurikuler = {
+                    bentuk: 'Lintas Disiplin Ilmu',
+                    tema: '7 Kebiasaan Anak Indonesia Hebat & Projek Kontekstual',
+                    alokasi: '2 JP / Minggu',
+                    dimensiAktif: KOKURIKULER_DIMENSI.map(d => d.key),
+                    penilaian: {},
+                    jurnal: []
+                };
+            }
+            if (!Array.isArray(state.kokurikuler.dimensiAktif) || !state.kokurikuler.dimensiAktif.length) {
+                state.kokurikuler.dimensiAktif = KOKURIKULER_DIMENSI.map(d => d.key);
+            }
+            if (!state.kokurikuler.penilaian || typeof state.kokurikuler.penilaian !== 'object') {
+                state.kokurikuler.penilaian = {};
+            }
+            if (!Array.isArray(state.kokurikuler.jurnal)) {
+                state.kokurikuler.jurnal = [];
+            }
+            return state.kokurikuler;
+        }
+
+        function getKokurikulerRecord(studentId) {
+            const kok = ensureKokurikulerState();
+            const existing = kok.penilaian[studentId];
+            if (existing) return existing;
+            const oldP5 = (state.p5 && state.p5[studentId]) || {};
+            return {
+                keimanan: oldP5.beriman || 'BSH',
+                kewargaan: oldP5.kebinekaan || 'BSH',
+                penalaran: oldP5.bernalar || 'BSH',
+                kreativitas: oldP5.kreatif || 'BSH',
+                kolaborasi: oldP5.gotongRoyong || 'BSH',
+                kemandirian: oldP5.mandiri || 'BSH',
+                kesehatan: 'BSH',
+                komunikasi: 'BSH',
+                deskripsi: oldP5.catatan || ''
+            };
+        }
+
+        function setKokurikulerMeta(field, val) {
+            const kok = ensureKokurikulerState();
+            kok[field] = val;
             saveState();
         }
 
-        function renderNilaiP5() {
+        function toggleKokurikulerDimensi(dimKey) {
+            const kok = ensureKokurikulerState();
+            const idx = kok.dimensiAktif.indexOf(dimKey);
+            if (idx >= 0) {
+                if (kok.dimensiAktif.length <= 1) {
+                    showToast('Minimal pilih 1 dimensi Profil Lulusan.', 'warning');
+                    return;
+                }
+                kok.dimensiAktif.splice(idx, 1);
+            } else {
+                kok.dimensiAktif.push(dimKey);
+            }
+            saveState();
+            renderCurrentModule();
+        }
+
+        function setKokurikulerField(studentId, field, val) {
+            const kok = ensureKokurikulerState();
+            if (!kok.penilaian[studentId]) {
+                kok.penilaian[studentId] = getKokurikulerRecord(studentId);
+            }
+            kok.penilaian[studentId][field] = val;
+            saveState();
+        }
+
+        function generateKokurikulerDeskripsiAll() {
+            const kok = ensureKokurikulerState();
+            const students = getActiveStudents();
+            if (!students.length) {
+                showToast('Belum ada data siswa di kelas ini.', 'warning');
+                return;
+            }
+            const activeDims = KOKURIKULER_DIMENSI.filter(d => kok.dimensiAktif.includes(d.key));
+            const temaTxt = (kok.tema || 'kegiatan kokurikuler').trim();
+            students.forEach(s => {
+                const rec = { ...getKokurikulerRecord(s.id) };
+                const sbDims = activeDims.filter(d => rec[d.key] === 'SB').map(d => d.label);
+                const bshDims = activeDims.filter(d => rec[d.key] === 'BSH').map(d => d.label);
+                const mbBbDims = activeDims.filter(d => rec[d.key] === 'MB' || rec[d.key] === 'BB').map(d => d.label);
+                const parts = [];
+                if (sbDims.length) {
+                    parts.push(`Sangat berkembang dalam dimensi ${sbDims.join(', ')} melalui kegiatan ${temaTxt}.`);
+                }
+                if (bshDims.length) {
+                    parts.push(`Berkembang sesuai harapan pada dimensi ${bshDims.join(', ')}.`);
+                }
+                if (mbBbDims.length) {
+                    parts.push(`Perlu pendampingan dan penguatan lanjutan pada dimensi ${mbBbDims.join(', ')}.`);
+                }
+                rec.deskripsi = parts.join(' ');
+                kok.penilaian[s.id] = rec;
+            });
+            saveState();
+            renderCurrentModule();
+            showToast('Deskripsi capaian kokurikuler otomatis berhasil dibuat!', 'success');
+        }
+
+        function addKokurikulerJurnal() {
+            const kok = ensureKokurikulerState();
+            const today = new Date().toISOString().slice(0, 10);
+            kok.jurnal.push({
+                id: 'kok_' + Date.now(),
+                tanggal: today,
+                kelas: state.master.kelasAktif,
+                bentuk: kok.bentuk || 'Lintas Disiplin Ilmu',
+                kegiatan: kok.tema || 'Kegiatan Kokurikuler',
+                dimensi: KOKURIKULER_DIMENSI.filter(d => kok.dimensiAktif.includes(d.key)).map(d => d.short).join(', '),
+                keterangan: ''
+            });
+            saveState();
+            renderCurrentModule();
+            showToast('Agenda kegiatan kokurikuler ditambahkan!', 'success');
+        }
+
+        function updateKokurikulerJurnal(id, field, val) {
+            const kok = ensureKokurikulerState();
+            const item = kok.jurnal.find(x => x.id === id);
+            if (!item) return;
+            item[field] = val;
+            saveState();
+        }
+
+        function deleteKokurikulerJurnal(id) {
+            const kok = ensureKokurikulerState();
+            kok.jurnal = kok.jurnal.filter(x => x.id !== id);
+            saveState();
+            renderCurrentModule();
+        }
+
+        function renderKokurikuler() {
+            const kok = ensureKokurikulerState();
+            const tab = activeSubTab.kokurikuler || 'penilaian';
             const kls = state.master.kelasAktif;
             const students = getActiveStudents();
-            const dims = [
-                ['beriman', 'Beriman'], ['mandiri', 'Mandiri'], ['gotongRoyong', 'Gotong Royong'],
-                ['bernalar', 'Bernalar Kritis'], ['kreatif', 'Kreatif'], ['kebinekaan', 'Berkebinekaan']
-            ];
+            const activeDims = KOKURIKULER_DIMENSI.filter(d => kok.dimensiAktif.includes(d.key));
             const opts = ['BB', 'MB', 'BSH', 'SB'];
+            const bentukList = [
+                'Lintas Disiplin Ilmu',
+                'Gerakan 7 Kebiasaan Anak Indonesia Hebat (G7KAIH)',
+                'Projek Kontekstual / Cara Lainnya'
+            ];
+
+            const jurnalKelas = kok.jurnal.filter(j => !j.kelas || j.kelas === kls || j.kelas === 'Semua Kelas');
+
             return `
-                <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm print-card">
-                    ${kopSuratHTML(`OBSERVASI SIKAP & PROFIL PELAJAR PANCASILA (P5) — ${kls.toUpperCase()}`)}
-                    <div class="text-xs text-slate-600 mb-4 no-print">
-                        Keterangan: <strong>BB</strong> = Belum Berkembang, <strong>MB</strong> = Mulai Berkembang, <strong>BSH</strong> = Berkembang Sesuai Harapan, <strong>SB</strong> = Sangat Berkembang.
+                <div class="tab-bar flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div class="flex gap-2">
+                        <button onclick="setSubTab('kokurikuler','penilaian')" class="px-4 py-2 rounded-lg text-xs font-semibold ${tab==='penilaian'?'bg-edu-900 text-white':'bg-white text-slate-600 border border-slate-200'}">
+                            <i class="fa-solid fa-clipboard-check mr-1.5"></i>Penilaian Kokurikuler (${esc(kls)})
+                        </button>
+                        <button onclick="setSubTab('kokurikuler','program')" class="px-4 py-2 rounded-lg text-xs font-semibold ${tab==='program'?'bg-edu-900 text-white':'bg-white text-slate-600 border border-slate-200'}">
+                            <i class="fa-solid fa-calendar-check mr-1.5"></i>Program & Jurnal Kokurikuler (${jurnalKelas.length})
+                        </button>
                     </div>
-                    <div class="overflow-x-auto">
-                        <table class="excel-table text-xs">
-                            <thead>
-                                <tr>
-                                    <th class="w-10">No</th>
-                                    <th class="min-w-[160px] sticky-name-col">Nama Peserta Didik</th>
-                                    ${dims.map(([,lbl]) => `<th class="w-24">${lbl}</th>`).join('')}
-                                    <th class="min-w-[200px]">Catatan Observasi Guru</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${students.map((s, i) => {
-                                    const p = state.p5[s.id] || { beriman:'BSH', mandiri:'BSH', gotongRoyong:'BSH', bernalar:'BSH', kreatif:'BSH', kebinekaan:'BSH', catatan:'' };
-                                    return `
-                                    <tr>
-                                        <td class="text-center">${i+1}</td>
-                                        <td class="font-semibold sticky-name-col">${esc(s.nama)}</td>
-                                        ${dims.map(([k]) => `
-                                            <td>
-                                                <select class="excel-input text-center font-bold ${p[k]==='SB'?'text-emerald-700':p[k]==='BSH'?'text-blue-700':p[k]==='MB'?'text-amber-700':'text-rose-700'}"
-                                                    onchange="setP5Field('${s.id}','${k}',this.value);renderCurrentModule();">
-                                                    ${opts.map(o => `<option value="${o}" ${p[k]===o?'selected':''}>${o}</option>`).join('')}
-                                                </select>
-                                            </td>
-                                        `).join('')}
-                                        <td><input class="excel-input" value="${esc(p.catatan||'')}" onchange="setP5Field('${s.id}','catatan',this.value)"></td>
-                                    </tr>`;
-                                }).join('')}
-                            </tbody>
-                        </table>
-                    </div>
-                    ${ttdHTML()}
+                    ${tab === 'penilaian' ? `
+                        <button onclick="generateKokurikulerDeskripsiAll()" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+                            <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>Generate Deskripsi Otomatis
+                        </button>
+                    ` : `
+                        <button onclick="addKokurikulerJurnal()" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+                            <i class="fa-solid fa-plus mr-1.5"></i>Tambah Kegiatan Kokurikuler
+                        </button>
+                    `}
                 </div>
+
+                ${tab === 'penilaian' ? `
+                    <!-- Identitas Kegiatan & Pilihan 8 Dimensi Profil Lulusan -->
+                    <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm mb-4 space-y-3 no-print">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Bentuk Kegiatan Kokurikuler</label>
+                                <select class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs bg-white font-semibold" onchange="setKokurikulerMeta('bentuk', this.value); renderCurrentModule();">
+                                    ${bentukList.map(b => `<option value="${esc(b)}" ${kok.bentuk===b?'selected':''}>${esc(b)}</option>`).join('')}
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Tema / Judul Kegiatan Kokurikuler</label>
+                                <input class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" value="${esc(kok.tema||'')}" onchange="setKokurikulerMeta('tema', this.value); renderCurrentModule();" placeholder="Contoh: Aku Anak Indonesia Hebat">
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">Alokasi Waktu</label>
+                                <input class="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" value="${esc(kok.alokasi||'')}" onchange="setKokurikulerMeta('alokasi', this.value); renderCurrentModule();" placeholder="Contoh: 2 JP / Minggu">
+                            </div>
+                        </div>
+                        <div class="pt-2 border-t border-slate-100">
+                            <div class="text-[11px] font-bold text-slate-700 mb-2">Pilih Dimensi Profil Lulusan yang Dinilai (${activeDims.length} / 8 Dimensi Aktif):</div>
+                            <div class="flex flex-wrap gap-2">
+                                ${KOKURIKULER_DIMENSI.map(d => {
+                                    const active = kok.dimensiAktif.includes(d.key);
+                                    return `
+                                    <button type="button" onclick="toggleKokurikulerDimensi('${d.key}')"
+                                        class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition ${active ? 'bg-edu-900 text-white border-edu-900' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">
+                                        <i class="fa-solid ${active ? 'fa-check' : 'fa-plus'} mr-1 text-[10px]"></i>${esc(d.label)}
+                                    </button>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm print-card">
+                        ${kopSuratHTML(`PENILAIAN KEGIATAN KOKURIKULER — ${kls.toUpperCase()}`)}
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3 text-xs bg-slate-50 border border-slate-200 rounded-lg px-3.5 py-2.5">
+                            <div><span class="text-slate-500">Bentuk:</span> <strong class="text-slate-900">${esc(kok.bentuk || '-')}</strong></div>
+                            <div><span class="text-slate-500">Tema/Kegiatan:</span> <strong class="text-slate-900">${esc(kok.tema || '-')}</strong></div>
+                            <div><span class="text-slate-500">Alokasi:</span> <strong class="text-slate-900">${esc(kok.alokasi || '-')}</strong></div>
+                        </div>
+                        <div class="text-xs text-slate-600 mb-3 no-print">
+                            Kriteria Capaian Kokurikuler: <strong>BB</strong> = Belum Berkembang, <strong>MB</strong> = Mulai Berkembang, <strong>BSH</strong> = Berkembang Sesuai Harapan, <strong>SB</strong> = Sangat Berkembang.
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="excel-table text-xs">
+                                <thead>
+                                    <tr>
+                                        <th class="w-10">No</th>
+                                        <th class="min-w-[160px] sticky-name-col">Nama Peserta Didik</th>
+                                        ${activeDims.map(d => `<th class="w-24">${esc(d.short)}</th>`).join('')}
+                                        <th class="min-w-[230px]">Deskripsi Capaian Kokurikuler (Raport)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${students.length ? students.map((s, i) => {
+                                        const rec = getKokurikulerRecord(s.id);
+                                        return `
+                                        <tr>
+                                            <td class="text-center">${i+1}</td>
+                                            <td class="font-semibold sticky-name-col">${esc(s.nama)}</td>
+                                            ${activeDims.map(d => {
+                                                const val = rec[d.key] || 'BSH';
+                                                return `
+                                                <td>
+                                                    <select class="excel-input text-center font-bold ${val==='SB'?'text-emerald-700':val==='BSH'?'text-blue-700':val==='MB'?'text-amber-700':'text-rose-700'}"
+                                                        onchange="setKokurikulerField('${s.id}','${d.key}',this.value);renderCurrentModule();">
+                                                        ${opts.map(o => `<option value="${o}" ${val===o?'selected':''}>${o}</option>`).join('')}
+                                                    </select>
+                                                </td>`;
+                                            }).join('')}
+                                            <td><input class="excel-input" value="${esc(rec.deskripsi||'')}" placeholder="Tulis deskripsi atau klik Generate Otomatis" onchange="setKokurikulerField('${s.id}','deskripsi',this.value)"></td>
+                                        </tr>`;
+                                    }).join('') : `
+                                        <tr>
+                                            <td colspan="${activeDims.length + 3}" class="text-center py-8 text-slate-400">
+                                                Belum ada data peserta didik pada <strong>${esc(kls)}</strong>. Silakan tambahkan atau impor data siswa melalui menu <strong>Data Siswa</strong>.
+                                            </td>
+                                        </tr>
+                                    `}
+                                </tbody>
+                            </table>
+                        </div>
+                        ${ttdHTML()}
+                    </div>
+                ` : `
+                    <!-- Rekap Capaian Dimensi -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4 no-print">
+                        ${activeDims.map(d => {
+                            const total = students.length;
+                            const countGood = students.filter(s => {
+                                const v = getKokurikulerRecord(s.id)[d.key] || 'BSH';
+                                return v === 'SB' || v === 'BSH';
+                            }).length;
+                            const pct = total ? Math.round((countGood / total) * 100) : 0;
+                            return `
+                            <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm">
+                                <div class="text-[11px] font-bold text-slate-600 truncate">${esc(d.label)}</div>
+                                <div class="mt-1 flex items-baseline justify-between">
+                                    <span class="text-lg font-extrabold text-edu-900">${pct}%</span>
+                                    <span class="text-[10px] text-slate-500">${countGood}/${total} BSH/SB</span>
+                                </div>
+                                <div class="w-full h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden">
+                                    <div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div>
+                                </div>
+                            </div>`;
+                        }).join('')}
+                    </div>
+
+                    <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm print-card">
+                        ${kopSuratHTML(`PROGRAM & JURNAL PELAKSANAAN KOKURIKULER — ${kls.toUpperCase()}`)}
+                        <div class="overflow-x-auto">
+                            <table class="excel-table text-xs">
+                                <thead>
+                                    <tr>
+                                        <th class="w-10">No</th>
+                                        <th class="w-32">Tanggal</th>
+                                        <th class="w-28">Kelas</th>
+                                        <th class="w-44">Bentuk Kokurikuler</th>
+                                        <th class="min-w-[180px]">Tema / Aktivitas Kegiatan</th>
+                                        <th class="min-w-[160px]">Dimensi Profil Lulusan</th>
+                                        <th class="min-w-[160px]">Catatan / Refleksi</th>
+                                        <th class="w-14 no-print">Hapus</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${jurnalKelas.length ? jurnalKelas.map((j, i) => `
+                                        <tr>
+                                            <td class="text-center">${i + 1}</td>
+                                            <td><input type="date" class="excel-input" value="${esc(j.tanggal||'')}" onchange="updateKokurikulerJurnal('${j.id}','tanggal',this.value)"></td>
+                                            <td><input class="excel-input text-center font-semibold" value="${esc(j.kelas||kls)}" onchange="updateKokurikulerJurnal('${j.id}','kelas',this.value)"></td>
+                                            <td><input class="excel-input" value="${esc(j.bentuk||'')}" onchange="updateKokurikulerJurnal('${j.id}','bentuk',this.value)"></td>
+                                            <td><input class="excel-input font-semibold" value="${esc(j.kegiatan||'')}" onchange="updateKokurikulerJurnal('${j.id}','kegiatan',this.value)"></td>
+                                            <td><input class="excel-input" value="${esc(j.dimensi||'')}" onchange="updateKokurikulerJurnal('${j.id}','dimensi',this.value)"></td>
+                                            <td><input class="excel-input" value="${esc(j.keterangan||'')}" onchange="updateKokurikulerJurnal('${j.id}','keterangan',this.value)"></td>
+                                            <td class="text-center no-print">
+                                                <button onclick="deleteKokurikulerJurnal('${j.id}')" class="text-rose-500 hover:text-rose-700 p-1"><i class="fa-solid fa-trash"></i></button>
+                                            </td>
+                                        </tr>
+                                    `).join('') : `
+                                        <tr>
+                                            <td colspan="8" class="text-center py-8 text-slate-400">
+                                                Belum ada agenda/jurnal kegiatan kokurikuler untuk <strong>${esc(kls)}</strong>. Klik <strong>Tambah Kegiatan Kokurikuler</strong> untuk mulai mencatat.
+                                            </td>
+                                        </tr>
+                                    `}
+                                </tbody>
+                            </table>
+                        </div>
+                        ${ttdHTML()}
+                    </div>
+                `}
             `;
         }
 
@@ -6756,7 +7070,7 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                     },
                     {
                         id: 'asp4',
-                        nama: 'Kemandirian & Sikap (P5)',
+                        nama: 'Kemandirian & Dimensi Kokurikuler',
                         pb: 'Memerlukan dorongan terus-menerus dan kurang tertib.',
                         c: 'Cukup tertib namun sesekali masih ragu saat tampil.',
                         b: 'Mandiri, disiplin, sportif, dan menghargai teman.',
@@ -8945,6 +9259,7 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
             initAuthLiveClock();
             initResponsiveDevices();
             await detectBackendApi();
+            await loadServerSupabaseConfig();
             initSupabaseClient();
             populateStudentLoginClasses();
             applyAdminSettingsToAuthScreen();
