@@ -3956,6 +3956,9 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
         }
 
         function navigate(modId, tab = null) {
+            if (currentModule === 'koreksi_sts_sas' && modId !== 'koreksi_sts_sas' && typeof stopKoreksiVoice === 'function') {
+                stopKoreksiVoice(true);
+            }
             currentModule = modId;
             if (tab) activeSubTab[modId] = tab;
             toggleMobileSidebar(false);
@@ -6419,6 +6422,454 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
             `;
         }
 
+        const koreksiVoice = {
+            active: false,
+            recognition: null,
+            storeKey: 'koreksiSTS',
+            kelas: '',
+            targetType: 'student_pg', // 'student_pg' | 'student_uraian' | 'kunci'
+            studentId: null,
+            autoNext: true,
+            soundFeedback: true,
+            lastTranscript: '',
+            lastAction: '',
+            errorMsg: ''
+        };
+
+        function playVoiceBeep(kind = 'ok') {
+            if (!koreksiVoice.soundFeedback) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = 'sine';
+                osc.frequency.value = kind === 'next' ? 880 : (kind === 'warn' ? 320 : 660);
+                gain.gain.setValueAtTime(0.08, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.11);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.12);
+                setTimeout(() => { try { ctx.close(); } catch (_) {} }, 180);
+            } catch (_) {}
+        }
+
+        function parseIndonesianNumber(raw) {
+            const cleaned = String(raw || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim();
+            const digitMatch = cleaned.match(/\b(\d{1,3})\b/);
+            if (digitMatch) {
+                const n = Number(digitMatch[1]);
+                if (!Number.isNaN(n) && n >= 0 && n <= 100) return n;
+            }
+            const words = cleaned.split(/\s+/).filter(Boolean);
+            if (!words.length) return null;
+            const unitMap = {
+                nol: 0, kosong: 0, satu: 1, se: 1, dua: 2, tiga: 3, empat: 4,
+                lima: 5, enam: 6, tujuh: 7, delapan: 8, sembilan: 9, sepuluh: 10,
+                sebelas: 11, seratus: 100
+            };
+            if (words.includes('seratus')) return 100;
+            let total = 0;
+            let found = false;
+            for (let i = 0; i < words.length; i++) {
+                const w = words[i];
+                if (w === 'puluh') {
+                    if (total === 0) total = 10;
+                    else total *= 10;
+                    found = true;
+                } else if (w === 'belas') {
+                    total += 10;
+                    found = true;
+                } else if (unitMap[w] !== undefined) {
+                    const val = unitMap[w];
+                    if (words[i + 1] === 'puluh') {
+                        total += val * 10;
+                        i++;
+                    } else if (words[i + 1] === 'belas') {
+                        total += val + 10;
+                        i++;
+                    } else {
+                        total += val;
+                    }
+                    found = true;
+                }
+            }
+            if (!found || total < 0 || total > 100) return null;
+            return total;
+        }
+
+        function parseIndonesianPGChoices(raw, allowBlank = true) {
+            const cleaned = String(raw || '')
+                .toLowerCase()
+                .replace(/[,.;:!?/\\|]+/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+            if (!cleaned) return [];
+
+            const tokenMap = {
+                a: 'A', aa: 'A', ah: 'A', ha: 'A', alfa: 'A', alpha: 'A', ayam: 'A', apel: 'A',
+                b: 'B', be: 'B', beh: 'B', bi: 'B', beta: 'B', bravo: 'B', bola: 'B', bapak: 'B',
+                c: 'C', ce: 'C', ceh: 'C', ci: 'C', si: 'C', charlie: 'C', cinta: 'C',
+                d: 'D', de: 'D', deh: 'D', di: 'D', delta: 'D', dadu: 'D', domba: 'D',
+                e: 'E', eh: 'E', ei: 'E', echo: 'E', elang: 'E'
+            };
+            const blankTokens = new Set(['kosong', 'lewat', 'strip', 'silang', 'nol']);
+
+            const out = [];
+            const tokens = cleaned.split(' ');
+            for (const tok of tokens) {
+                if (!tok) continue;
+                if (tokenMap[tok]) {
+                    out.push(tokenMap[tok]);
+                } else if (allowBlank && blankTokens.has(tok)) {
+                    out.push('-');
+                } else if (/^[a-e]+$/.test(tok)) {
+                    for (const ch of tok) out.push(ch.toUpperCase());
+                }
+            }
+            return out;
+        }
+
+        function getVoiceTargetStudentIndex(students) {
+            if (!students.length) return -1;
+            const idx = students.findIndex(s => s.id === koreksiVoice.studentId);
+            return idx >= 0 ? idx : 0;
+        }
+
+        function selectKoreksiVoiceTarget(storeKey, kelas, targetType, studentId = null, autoStart = false) {
+            koreksiVoice.storeKey = storeKey;
+            koreksiVoice.kelas = kelas;
+            koreksiVoice.targetType = targetType;
+            koreksiVoice.studentId = studentId;
+            koreksiVoice.errorMsg = '';
+            if (autoStart && !koreksiVoice.active) {
+                startKoreksiVoice(storeKey, kelas, targetType, studentId);
+                return;
+            }
+            renderCurrentModule();
+        }
+
+        function moveKoreksiVoiceStudent(delta) {
+            const students = getActiveStudents();
+            if (!students.length) return;
+            const curIdx = getVoiceTargetStudentIndex(students);
+            const nextIdx = Math.max(0, Math.min(students.length - 1, curIdx + delta));
+            koreksiVoice.targetType = koreksiVoice.targetType === 'kunci' ? 'student_pg' : koreksiVoice.targetType;
+            koreksiVoice.studentId = students[nextIdx].id;
+            koreksiVoice.lastAction = `Beralih ke: ${students[nextIdx].nama}`;
+            playVoiceBeep('next');
+            renderCurrentModule();
+        }
+
+        function startKoreksiVoice(storeKey, kelas, targetType = null, studentId = null) {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) {
+                koreksiVoice.errorMsg = 'Browser ini belum mendukung Perintah Suara (Web Speech API). Gunakan Google Chrome atau Microsoft Edge.';
+                showToast('Browser tidak mendukung input suara.', 'error');
+                renderCurrentModule();
+                return;
+            }
+
+            const students = getActiveStudents();
+            koreksiVoice.storeKey = storeKey || (activeSubTab.koreksi_sts_sas || 'koreksiSTS');
+            koreksiVoice.kelas = kelas || state.master.kelasAktif;
+            if (targetType) koreksiVoice.targetType = targetType;
+            if (studentId !== null) {
+                koreksiVoice.studentId = studentId;
+            } else if (koreksiVoice.targetType !== 'kunci' && !koreksiVoice.studentId && students.length) {
+                koreksiVoice.studentId = students[0].id;
+            }
+
+            if (koreksiVoice.targetType !== 'kunci' && !students.length) {
+                koreksiVoice.errorMsg = 'Belum ada data siswa di kelas ini. Anda tetap bisa mengisi Kunci Jawaban PG dengan suara.';
+                koreksiVoice.targetType = 'kunci';
+            }
+
+            if (koreksiVoice.recognition) {
+                try { koreksiVoice.recognition.onend = null; koreksiVoice.recognition.stop(); } catch (_) {}
+                koreksiVoice.recognition = null;
+            }
+
+            const rec = new SpeechRec();
+            rec.lang = 'id-ID';
+            rec.continuous = true;
+            rec.interimResults = true;
+            rec.maxAlternatives = 3;
+
+            rec.onstart = () => {
+                koreksiVoice.active = true;
+                koreksiVoice.errorMsg = '';
+                koreksiVoice.lastAction = 'Mikrofon aktif — silakan ucapkan jawaban...';
+                playVoiceBeep('ok');
+                renderCurrentModule();
+            };
+
+            rec.onresult = (event) => {
+                let interimText = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const res = event.results[i];
+                    const transcript = (res[0] && res[0].transcript) ? res[0].transcript.trim() : '';
+                    if (res.isFinal) {
+                        if (transcript) handleKoreksiVoiceTranscript(transcript);
+                    } else {
+                        interimText += (interimText ? ' ' : '') + transcript;
+                    }
+                }
+                const interimEl = document.getElementById('koreksi-voice-interim');
+                if (interimEl && interimText) {
+                    interimEl.textContent = `Mendengarkan: "${interimText}"...`;
+                }
+            };
+
+            rec.onerror = (ev) => {
+                if (ev.error === 'no-speech' || ev.error === 'aborted') return;
+                if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+                    koreksiVoice.active = false;
+                    koreksiVoice.errorMsg = 'Izin mikrofon ditolak. Klik ikon gembok/mikrofon di address bar browser lalu izinkan mikrofon.';
+                    showToast('Izin mikrofon diperlukan untuk perintah suara.', 'error');
+                } else if (ev.error === 'audio-capture') {
+                    koreksiVoice.active = false;
+                    koreksiVoice.errorMsg = 'Mikrofon tidak terdeteksi di perangkat Anda.';
+                } else {
+                    koreksiVoice.errorMsg = `Gangguan suara (${ev.error}). Coba ucapkan kembali.`;
+                }
+                renderCurrentModule();
+            };
+
+            rec.onend = () => {
+                if (koreksiVoice.active && currentModule === 'koreksi_sts_sas') {
+                    try { rec.start(); } catch (_) {
+                        koreksiVoice.active = false;
+                        renderCurrentModule();
+                    }
+                }
+            };
+
+            koreksiVoice.recognition = rec;
+            try {
+                rec.start();
+            } catch (err) {
+                koreksiVoice.active = false;
+                koreksiVoice.errorMsg = 'Gagal memulai mikrofon: ' + (err.message || err);
+                renderCurrentModule();
+            }
+        }
+
+        function stopKoreksiVoice(silent = false) {
+            koreksiVoice.active = false;
+            if (koreksiVoice.recognition) {
+                try {
+                    koreksiVoice.recognition.onend = null;
+                    koreksiVoice.recognition.stop();
+                } catch (_) {}
+                koreksiVoice.recognition = null;
+            }
+            if (!silent) {
+                koreksiVoice.lastAction = 'Perintah suara dihentikan.';
+                playVoiceBeep('warn');
+                renderCurrentModule();
+            }
+        }
+
+        function toggleKoreksiVoice(storeKey, kelas) {
+            if (koreksiVoice.active) {
+                stopKoreksiVoice(false);
+            } else {
+                startKoreksiVoice(storeKey, kelas);
+            }
+        }
+
+        function handleKoreksiVoiceTranscript(rawTranscript) {
+            const text = String(rawTranscript || '').trim();
+            const lower = text.toLowerCase();
+            koreksiVoice.lastTranscript = text;
+
+            const storeKey = koreksiVoice.storeKey || (activeSubTab.koreksi_sts_sas || 'koreksiSTS');
+            const kelas = koreksiVoice.kelas || state.master.kelasAktif;
+            const obj = ensureKoreksiClass(storeKey, kelas);
+            const kStr = (obj.kunci || '').toUpperCase().replace(/\s+/g, '');
+            const students = getActiveStudents();
+
+            // 1. Perintah kontrol umum
+            if (/^(?:berhenti|stop|selesai|matikan(?:\s+suara|\s+mic)?)$/.test(lower)) {
+                stopKoreksiVoice(false);
+                showToast('Perintah suara dihentikan.', 'info');
+                return;
+            }
+            if (/^(?:lanjut|berikutnya|siswa\s+berikutnya|next)$/.test(lower)) {
+                moveKoreksiVoiceStudent(1);
+                return;
+            }
+            if (/^(?:sebelumnya|siswa\s+sebelumnya|kembali|prev)$/.test(lower)) {
+                moveKoreksiVoiceStudent(-1);
+                return;
+            }
+
+            // Pastikan target siswa valid bila bukan mode kunci
+            let targetStu = null;
+            if (koreksiVoice.targetType !== 'kunci') {
+                const idx = getVoiceTargetStudentIndex(students);
+                if (idx >= 0) {
+                    targetStu = students[idx];
+                    koreksiVoice.studentId = targetStu.id;
+                }
+            }
+
+            // 2. Perintah kosongkan / reset
+            if (/^(?:ulang|ulangi|kosongkan|hapus\s+semua|reset)$/.test(lower)) {
+                if (koreksiVoice.targetType === 'kunci') {
+                    obj.kunci = '';
+                    koreksiVoice.lastAction = 'Kunci jawaban PG dikosongkan.';
+                } else if (targetStu) {
+                    if (!obj.data[targetStu.id]) obj.data[targetStu.id] = { pg: '', uraian: 0 };
+                    if (koreksiVoice.targetType === 'student_uraian') {
+                        obj.data[targetStu.id].uraian = 0;
+                        koreksiVoice.lastAction = `Nilai uraian ${targetStu.nama} direset ke 0.`;
+                    } else {
+                        obj.data[targetStu.id].pg = '';
+                        koreksiVoice.lastAction = `Jawaban PG ${targetStu.nama} dikosongkan.`;
+                    }
+                }
+                playVoiceBeep('warn');
+                saveState();
+                renderCurrentModule();
+                return;
+            }
+
+            // 3. Perintah hapus 1 huruf terakhir (undo)
+            if (/^(?:hapus|mundur|batal|koreksi)$/.test(lower)) {
+                if (koreksiVoice.targetType === 'kunci') {
+                    obj.kunci = (obj.kunci || '').slice(0, -1);
+                    koreksiVoice.lastAction = `1 huruf terakhir kunci dihapus (sisa ${obj.kunci.length}).`;
+                } else if (targetStu) {
+                    if (!obj.data[targetStu.id]) obj.data[targetStu.id] = { pg: '', uraian: 0 };
+                    obj.data[targetStu.id].pg = (obj.data[targetStu.id].pg || '').slice(0, -1);
+                    koreksiVoice.lastAction = `1 jawaban terakhir ${targetStu.nama} dihapus (sisa ${obj.data[targetStu.id].pg.length}).`;
+                }
+                playVoiceBeep('warn');
+                saveState();
+                renderCurrentModule();
+                return;
+            }
+
+            // 4. Perintah langsung Nilai Uraian: "uraian 85" / "nilai uraian delapan puluh lima"
+            const uraianCmd = lower.match(/(?:nilai\s*)?(?:uraian|esai|essay)\s+(.+)/i);
+            if (uraianCmd && targetStu) {
+                const score = parseIndonesianNumber(uraianCmd[1]);
+                if (score !== null) {
+                    if (!obj.data[targetStu.id]) obj.data[targetStu.id] = { pg: '', uraian: 0 };
+                    obj.data[targetStu.id].uraian = score;
+                    koreksiVoice.lastAction = `Nilai Uraian ${targetStu.nama} diset: ${score}`;
+                    playVoiceBeep('ok');
+                    saveState();
+                    renderCurrentModule();
+                    return;
+                }
+            }
+
+            // 5. Mode fokus input Nilai Uraian
+            if (koreksiVoice.targetType === 'student_uraian' && targetStu) {
+                const score = parseIndonesianNumber(lower);
+                if (score !== null) {
+                    if (!obj.data[targetStu.id]) obj.data[targetStu.id] = { pg: '', uraian: 0 };
+                    obj.data[targetStu.id].uraian = score;
+                    koreksiVoice.lastAction = `Nilai Uraian ${targetStu.nama} = ${score}`;
+                    saveState();
+                    if (koreksiVoice.autoNext) {
+                        const curIdx = getVoiceTargetStudentIndex(students);
+                        if (curIdx >= 0 && curIdx < students.length - 1) {
+                            koreksiVoice.studentId = students[curIdx + 1].id;
+                            koreksiVoice.lastAction += ` → Lanjut ke ${students[curIdx + 1].nama}`;
+                            playVoiceBeep('next');
+                        } else {
+                            playVoiceBeep('ok');
+                        }
+                    } else {
+                        playVoiceBeep('ok');
+                    }
+                    renderCurrentModule();
+                } else {
+                    koreksiVoice.lastAction = `Angka nilai uraian (0–100) belum terbaca dari "${text}".`;
+                    renderCurrentModule();
+                }
+                return;
+            }
+
+            // 6. Perintah ubah nomor tertentu: "nomor 5 B" atau "no 12 C"
+            const numEdit = lower.match(/^(?:nomor|no\.?)\s*(\d+)\s+(.+)$/i);
+            if (numEdit) {
+                const qNum = Number(numEdit[1]);
+                const choices = parseIndonesianPGChoices(numEdit[2], koreksiVoice.targetType !== 'kunci');
+                if (qNum >= 1 && qNum <= 100 && choices.length) {
+                    const ch = choices[0];
+                    if (koreksiVoice.targetType === 'kunci') {
+                        const arr = (obj.kunci || '').toUpperCase().split('');
+                        while (arr.length < qNum) arr.push('A');
+                        arr[qNum - 1] = ch === '-' ? 'A' : ch;
+                        obj.kunci = arr.join('');
+                        koreksiVoice.lastAction = `Kunci No.${qNum} diubah menjadi ${arr[qNum - 1]}`;
+                    } else if (targetStu) {
+                        if (!obj.data[targetStu.id]) obj.data[targetStu.id] = { pg: '', uraian: 0 };
+                        const arr = (obj.data[targetStu.id].pg || '').toUpperCase().split('');
+                        while (arr.length < qNum) arr.push('-');
+                        arr[qNum - 1] = ch;
+                        obj.data[targetStu.id].pg = arr.join('');
+                        koreksiVoice.lastAction = `Jawaban No.${qNum} (${targetStu.nama}) diubah menjadi ${ch}`;
+                    }
+                    playVoiceBeep('ok');
+                    saveState();
+                    renderCurrentModule();
+                    return;
+                }
+            }
+
+            // 7. Tambah urutan jawaban PG (A/B/C/D/E/-)
+            const letters = parseIndonesianPGChoices(lower, koreksiVoice.targetType !== 'kunci');
+            if (!letters.length) {
+                koreksiVoice.lastAction = `Tidak dikenali sebagai jawaban PG: "${text}"`;
+                renderCurrentModule();
+                return;
+            }
+
+            if (koreksiVoice.targetType === 'kunci') {
+                obj.kunci = ((obj.kunci || '') + letters.join('')).toUpperCase();
+                koreksiVoice.lastAction = `Kunci +${letters.join('')} (Total: ${obj.kunci.length} soal)`;
+                playVoiceBeep('ok');
+                saveState();
+                renderCurrentModule();
+                return;
+            }
+
+            if (targetStu) {
+                if (!obj.data[targetStu.id]) obj.data[targetStu.id] = { pg: '', uraian: 0 };
+                const prev = (obj.data[targetStu.id].pg || '').toUpperCase();
+                let nextVal = prev + letters.join('');
+                if (kStr.length > 0 && nextVal.length > kStr.length) {
+                    nextVal = nextVal.slice(0, kStr.length);
+                }
+                obj.data[targetStu.id].pg = nextVal;
+                koreksiVoice.lastAction = `${targetStu.nama}: +${letters.join('')} (${nextVal.length}/${kStr.length || '?'} soal)`;
+                saveState();
+
+                if (koreksiVoice.autoNext && kStr.length > 0 && nextVal.length >= kStr.length) {
+                    const curIdx = getVoiceTargetStudentIndex(students);
+                    if (curIdx >= 0 && curIdx < students.length - 1) {
+                        koreksiVoice.studentId = students[curIdx + 1].id;
+                        koreksiVoice.lastAction = `${targetStu.nama} lengkap (${kStr.length}/${kStr.length}) → Lanjut ke ${students[curIdx + 1].nama}`;
+                        playVoiceBeep('next');
+                    } else {
+                        koreksiVoice.lastAction = `${targetStu.nama} lengkap (${kStr.length}/${kStr.length}). Semua siswa selesai!`;
+                        playVoiceBeep('next');
+                    }
+                } else {
+                    playVoiceBeep('ok');
+                }
+                renderCurrentModule();
+            }
+        }
+
         function setKoreksiStudent(storeKey, kelas, studentId, field, val) {
             const obj = ensureKoreksiClass(storeKey, kelas);
             if (!obj.data[studentId]) obj.data[studentId] = { pg: '', uraian: 0 };
@@ -6439,6 +6890,16 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
             const students = getActiveStudents();
             const lbl = tab === 'koreksiSTS' ? 'SUMATIF TENGAH SEMESTER (STS)' : 'SUMATIF AKHIR SEMESTER (SAS)';
             const kStr = (obj.kunci || '').toUpperCase().replace(/\s+/g, '');
+
+            // Sinkronkan konteks target suara dengan tab & kelas aktif
+            koreksiVoice.storeKey = tab;
+            koreksiVoice.kelas = kls;
+            if (koreksiVoice.targetType !== 'kunci' && students.length && !students.some(s => s.id === koreksiVoice.studentId)) {
+                koreksiVoice.studentId = students[0].id;
+            }
+            const activeVoiceStu = students.find(s => s.id === koreksiVoice.studentId) || null;
+            const activeVoiceIdx = activeVoiceStu ? students.findIndex(s => s.id === activeVoiceStu.id) : -1;
+            const activeVoicePgLen = activeVoiceStu ? ((obj.data[activeVoiceStu.id]?.pg || '').length) : 0;
 
             const rows = students.map(s => {
                 const res = calcKoreksiStudent(tab, kls, s.id);
@@ -6492,12 +6953,95 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                         `}
                     </div>
 
+                    <!-- Panel Perintah Suara (Input Jawaban Tanpa Keyboard) -->
+                    <div class="rounded-xl border p-3.5 text-xs no-print transition ${koreksiVoice.active ? 'bg-emerald-50/90 border-emerald-300' : 'bg-slate-50 border-slate-200'}">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <button type="button" onclick="toggleKoreksiVoice('${tab}','${escJs(kls)}')"
+                                    class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg font-bold shadow-sm transition ${koreksiVoice.active ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-edu-900 hover:bg-edu-800 text-white'}">
+                                    <i class="fa-solid ${koreksiVoice.active ? 'fa-microphone-slash' : 'fa-microphone'}"></i>
+                                    ${koreksiVoice.active ? 'Hentikan Perintah Suara' : 'Aktifkan Perintah Suara'}
+                                </button>
+                                <div class="text-slate-700">
+                                    <div class="font-bold text-edu-900 flex flex-wrap items-center gap-1.5">
+                                        <span>Target Suara:</span>
+                                        ${koreksiVoice.targetType === 'kunci'
+                                            ? `<span class="text-blue-700">Kunci Jawaban PG (${kStr.length} soal)</span>`
+                                            : (activeVoiceStu
+                                                ? `<span class="text-emerald-800">${esc(activeVoiceStu.nama)}</span>
+                                                   <span class="text-slate-400">·</span>
+                                                   <span class="text-[11px] font-semibold text-slate-600">${koreksiVoice.targetType === 'student_uraian' ? 'Nilai Uraian' : `PG (${activeVoicePgLen}/${kStr.length})`}</span>`
+                                                : `<span class="text-slate-500">Belum ada siswa</span>`)}
+                                    </div>
+                                    <div id="koreksi-voice-interim" class="text-[11px] text-slate-500 mt-0.5">
+                                        ${koreksiVoice.lastAction
+                                            ? esc(koreksiVoice.lastAction) + (koreksiVoice.lastTranscript ? ` · Terakhir: "${esc(koreksiVoice.lastTranscript)}"` : '')
+                                            : 'Klik tombol mikrofon atau ikon mic di baris siswa untuk mendiktekan jawaban dengan suara.'}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-2">
+                                ${students.length ? `
+                                    <div class="inline-flex items-center rounded-lg border border-slate-300 bg-white overflow-hidden">
+                                        <button type="button" onclick="moveKoreksiVoiceStudent(-1)" ${activeVoiceIdx <= 0 ? 'disabled' : ''} class="px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40" title="Siswa Sebelumnya">
+                                            <i class="fa-solid fa-chevron-left"></i>
+                                        </button>
+                                        <span class="px-2 text-[11px] font-semibold text-slate-600 border-x border-slate-200">${activeVoiceIdx >= 0 ? `${activeVoiceIdx + 1}/${students.length}` : `0/${students.length}`}</span>
+                                        <button type="button" onclick="moveKoreksiVoiceStudent(1)" ${activeVoiceIdx >= students.length - 1 ? 'disabled' : ''} class="px-2.5 py-1.5 text-[11px] font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40" title="Siswa Berikutnya">
+                                            <i class="fa-solid fa-chevron-right"></i>
+                                        </button>
+                                    </div>
+                                ` : ''}
+                                <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 cursor-pointer select-none bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
+                                    <input type="checkbox" ${koreksiVoice.autoNext ? 'checked' : ''} onchange="koreksiVoice.autoNext=this.checked; renderCurrentModule();" class="rounded text-blue-600">
+                                    Auto-Lanjut Siswa
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-700 cursor-pointer select-none bg-white border border-slate-200 rounded-lg px-2.5 py-1.5">
+                                    <input type="checkbox" ${koreksiVoice.soundFeedback ? 'checked' : ''} onchange="koreksiVoice.soundFeedback=this.checked;" class="rounded text-blue-600">
+                                    Bunyi Beep
+                                </label>
+                            </div>
+                        </div>
+
+                        ${koreksiVoice.errorMsg ? `
+                            <div class="mt-2.5 rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] text-rose-700 font-medium">
+                                <i class="fa-solid fa-circle-exclamation mr-1"></i>${esc(koreksiVoice.errorMsg)}
+                            </div>
+                        ` : ''}
+
+                        <div class="mt-2.5 pt-2.5 border-t border-slate-200/80 text-[11px] text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <span class="font-bold text-edu-900">Perintah Suara:</span>
+                            <span><strong>"A / B / C / D"</strong> (jawab PG)</span>
+                            <span class="text-slate-300">·</span>
+                            <span><strong>"Kosong / Lewat"</strong> (tidak dijawab)</span>
+                            <span class="text-slate-300">·</span>
+                            <span><strong>"Nomor 5 C"</strong> (ubah soal no.5)</span>
+                            ${pakaiUraian ? `<span class="text-slate-300">·</span><span><strong>"Uraian 85"</strong> (isi nilai uraian)</span>` : ''}
+                            <span class="text-slate-300">·</span>
+                            <span><strong>"Hapus"</strong> (hapus 1)</span>
+                            <span class="text-slate-300">·</span>
+                            <span><strong>"Ulang"</strong> (kosongkan)</span>
+                            <span class="text-slate-300">·</span>
+                            <span><strong>"Lanjut / Sebelumnya"</strong> (pindah siswa)</span>
+                            <span class="text-slate-300">·</span>
+                            <span><strong>"Selesai"</strong> (matikan mic)</span>
+                        </div>
+                    </div>
+
                     <!-- Pengaturan Kunci PG & Bobot -->
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-blue-50/70 border border-blue-200 rounded-xl p-3.5 text-xs no-print">
                         <div class="${pakaiUraian ? 'md:col-span-6' : 'md:col-span-12'}">
                             <label class="block font-bold text-edu-900 mb-1">Kunci Jawaban PG (${kStr.length} Soal)</label>
-                            <input class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono font-bold uppercase tracking-widest" value="${esc(obj.kunci)}"
-                                onchange="state['${tab}']['${escJs(kls)}'].kunci=this.value.toUpperCase().replace(/\\s+/g,'');saveState(true);renderCurrentModule();">
+                            <div class="flex items-center gap-1.5">
+                                <input class="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-mono font-bold uppercase tracking-widest" value="${esc(obj.kunci)}"
+                                    onchange="state['${tab}']['${escJs(kls)}'].kunci=this.value.toUpperCase().replace(/\\s+/g,'');saveState(true);renderCurrentModule();">
+                                <button type="button" onclick="${koreksiVoice.active && koreksiVoice.targetType==='kunci' ? 'stopKoreksiVoice(false)' : `startKoreksiVoice('${tab}','${escJs(kls)}','kunci',null)`}"
+                                    class="shrink-0 px-2.5 py-1.5 rounded-lg border font-bold transition ${koreksiVoice.active && koreksiVoice.targetType==='kunci' ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-blue-700 border-blue-300 hover:bg-blue-100'}"
+                                    title="Input Kunci Jawaban PG dengan Suara">
+                                    <i class="fa-solid ${koreksiVoice.active && koreksiVoice.targetType==='kunci' ? 'fa-microphone-slash' : 'fa-microphone'}"></i>
+                                </button>
+                            </div>
                         </div>
                         ${pakaiUraian ? `
                             <div class="md:col-span-3">
@@ -6543,22 +7087,37 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                                 </tr>
                                 <tr>
                                     ${showPG ? `
-                                        <th class="min-w-[190px] bg-blue-700">Jawaban PG Siswa</th>
+                                        <th class="min-w-[215px] bg-blue-700">Jawaban PG Siswa</th>
                                         <th class="w-12 bg-blue-700">Bnr</th>
                                         <th class="w-12 bg-blue-700">Slh</th>
                                         <th class="min-w-[140px] bg-blue-700">No. Soal Salah</th>
                                         <th class="w-20 bg-blue-700">Nilai PG</th>
                                     ` : ''}
-                                    ${showUraian ? `<th class="w-28 bg-violet-700">Nilai Uraian (0–100)</th>` : ''}
+                                    ${showUraian ? `<th class="w-32 bg-violet-700">Nilai Uraian (0–100)</th>` : ''}
                                 </tr>
                             </thead>
                             <tbody>
-                                ${rows.map(({ s, res, jStr, wrongNums }, i) => `
-                                    <tr>
+                                ${rows.length ? rows.map(({ s, res, jStr, wrongNums }, i) => {
+                                    const isVoiceRow = koreksiVoice.targetType !== 'kunci' && koreksiVoice.studentId === s.id;
+                                    const isPgListening = koreksiVoice.active && isVoiceRow && koreksiVoice.targetType === 'student_pg';
+                                    const isUrListening = koreksiVoice.active && isVoiceRow && koreksiVoice.targetType === 'student_uraian';
+                                    return `
+                                    <tr class="${isVoiceRow && koreksiVoice.active ? '!bg-emerald-50/90' : ''}">
                                         <td class="text-center">${i+1}</td>
-                                        <td class="font-semibold sticky-name-col">${esc(s.nama)}</td>
+                                        <td class="font-semibold sticky-name-col ${isVoiceRow && koreksiVoice.active ? '!bg-emerald-50 text-emerald-900' : ''}">${esc(s.nama)}</td>
                                         ${showPG ? `
-                                            <td><input class="excel-input font-mono uppercase tracking-wider" value="${esc(res.pgStr)}" onchange="setKoreksiStudent('${tab}','${escJs(kls)}','${escJs(s.id)}','pg',this.value)"></td>
+                                            <td>
+                                                <div class="flex items-center gap-1">
+                                                    <input class="excel-input font-mono uppercase tracking-wider" value="${esc(res.pgStr)}" placeholder="Ketik / suara A-D"
+                                                        onfocus="if(!koreksiVoice.active){koreksiVoice.studentId='${escJs(s.id)}';koreksiVoice.targetType='student_pg';}"
+                                                        onchange="setKoreksiStudent('${tab}','${escJs(kls)}','${escJs(s.id)}','pg',this.value)">
+                                                    <button type="button" onclick="${isPgListening ? 'stopKoreksiVoice(false)' : `startKoreksiVoice('${tab}','${escJs(kls)}','student_pg','${escJs(s.id)}')`}"
+                                                        class="no-print shrink-0 w-7 h-7 rounded-md flex items-center justify-center transition ${isPgListening ? 'bg-rose-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700'}"
+                                                        title="${isPgListening ? 'Hentikan suara' : 'Input jawaban PG dengan suara untuk ' + esc(s.nama)}">
+                                                        <i class="fa-solid ${isPgListening ? 'fa-microphone-slash' : 'fa-microphone'} text-[11px]"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
                                             <td class="text-center font-bold text-emerald-700">${res.benar}</td>
                                             <td class="text-center text-rose-600 font-bold">${res.salah}</td>
                                             <td class="text-[11px] leading-snug">
@@ -6569,11 +7128,27 @@ WITH CHECK (id = 'admin_guru_sd_utama');</pre>
                                             <td class="text-center font-extrabold text-blue-800 bg-blue-50/80">${res.skorPG}</td>
                                         ` : ''}
                                         ${showUraian ? `
-                                            <td class="bg-violet-50/60"><input type="number" min="0" max="100" class="excel-input text-center font-extrabold text-violet-900" value="${res.skorUraian ?? 0}" onchange="setKoreksiStudent('${tab}','${escJs(kls)}','${escJs(s.id)}','uraian',this.value)"></td>
+                                            <td class="bg-violet-50/60">
+                                                <div class="flex items-center gap-1">
+                                                    <input type="number" min="0" max="100" class="excel-input text-center font-extrabold text-violet-900" value="${res.skorUraian ?? 0}"
+                                                        onchange="setKoreksiStudent('${tab}','${escJs(kls)}','${escJs(s.id)}','uraian',this.value)">
+                                                    <button type="button" onclick="${isUrListening ? 'stopKoreksiVoice(false)' : `startKoreksiVoice('${tab}','${escJs(kls)}','student_uraian','${escJs(s.id)}')`}"
+                                                        class="no-print shrink-0 w-7 h-7 rounded-md flex items-center justify-center transition ${isUrListening ? 'bg-rose-600 text-white shadow-sm' : 'bg-white/80 hover:bg-violet-100 text-violet-600'}"
+                                                        title="${isUrListening ? 'Hentikan suara' : 'Input nilai uraian dengan suara untuk ' + esc(s.nama)}">
+                                                        <i class="fa-solid ${isUrListening ? 'fa-microphone-slash' : 'fa-microphone'} text-[11px]"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
                                         ` : ''}
                                         <td class="text-center font-extrabold text-emerald-900 bg-emerald-50">${res.nilaiAkhir}</td>
+                                    </tr>`;
+                                }).join('') : `
+                                    <tr>
+                                        <td colspan="${3 + (showPG ? 5 : 0) + (showUraian ? 1 : 0)}" class="text-center py-8 text-slate-400">
+                                            Belum ada data siswa di <strong>${esc(kls)}</strong>. Tambahkan atau impor data siswa melalui menu <strong>Data Siswa</strong> untuk mulai mengoreksi.
+                                        </td>
                                     </tr>
-                                `).join('')}
+                                `}
                             </tbody>
                             <tfoot>
                                 <tr class="bg-slate-100 font-bold">

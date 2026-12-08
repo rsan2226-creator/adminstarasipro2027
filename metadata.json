@@ -1,5 +1,5 @@
 {
   "name": "Administrasi Guru Mapel SD",
   "description": "Administrasi Guru Mapel SD — Buku Kerja 1–4 (Kurikulum Merdeka)",
-  "requestFramePermissions": []
+  "requestFramePermissions": ["microphone"]
 }
